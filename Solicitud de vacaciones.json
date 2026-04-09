@@ -1,0 +1,836 @@
+{
+  "name": "Solicitud de vacaciones",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Solicitud de vacaciones",
+        "formDescription": "Aquí puedes solicitar tus vacaciones o días libres por enfermedad.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nombre completo",
+              "placeholder": "Nombre completo del empleado",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Correo electrónico",
+              "fieldType": "email",
+              "placeholder": "Correo electrónico del empleado",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Fecha inicio",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Fecha de retorno",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Comentarios",
+              "fieldType": "textarea",
+              "placeholder": "Comentarios adicionales de la solicitud"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Enviar",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Información enviada correctamente"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        16
+      ],
+      "id": "b385517a-ecb3-4da6-a543-ec36395c965e",
+      "name": "Nueva solicitud de tiempo libre",
+      "webhookId": "68e9415c-99fa-4b5a-ab9f-68bdebebe246"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"email\": \"{{ $json['Correo electrónico'] }}\",\n  \"fullName\": \"{{ $json['Nombre completo'] }}\",\n  \"startDate\": \"{{ $json['Fecha inicio'] }}\",\n  \"endDate\": \"{{ $json['Fecha de retorno'] }}\",\n  \"comments\": \"{{ $json.Comentarios }}\",\n  \"dayRequested\": {{ \n    (\n      $json['Fecha de retorno'].toDateTime()\n      -\n      $json['Fecha inicio'].toDateTime()\n    )\n    /\n    ( 1000 * 60 * 60 * 24 )\n  }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        16
+      ],
+      "id": "a0a399ef-7522-4d37-a7d3-af365cdf2b7f",
+      "name": "Extraer variables de la solicitud"
+    },
+    {
+      "parameters": {
+        "content": "## Validaciones",
+        "height": 544,
+        "width": 1392,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        400,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "018efb94-8da7-4977-a916-3870f22a5a53",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "49660d35-c8b2-4d40-a53f-23667efc9364",
+              "leftValue": "={{ $now }}",
+              "rightValue": "={{ $json.startDate.toDateTime().plus(7, 'days') }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "beforeOrEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        464,
+        16
+      ],
+      "id": "96d88319-3143-47a6-97ee-05a907e3c787",
+      "name": "¿Es mayor a hoy +7 días?"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Extraer variables de la solicitud').item.json.email }}",
+        "subject": "Rechazo de solicitud",
+        "message": "=<h1>Mande la solicitud de nuevo</h1>\n\n<p>\n{{ $json.message }}\n</p>\n\n<p>\nCoordinalmente: RR.HH\n</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        544
+      ],
+      "id": "c731972c-716f-4bc6-baa8-34149fe11288",
+      "name": "Enviar email de rechazo",
+      "webhookId": "d152cb84-aefb-4da6-be70-2c3a1bae46e0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DhCoc4dMlP4NDkfV",
+          "name": "Gmail - santosvieri9@gmail.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"message\": \"Se debe de solicitar con 7 días de antelación.\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        224
+      ],
+      "id": "10a57ce1-79ff-4232-abf4-d52bb0b1af77",
+      "name": "Añadir error - Tiempo de solicitud"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0ed49308-9244-4ed8-9417-740509d44402",
+              "leftValue": "={{ $('Extraer variables de la solicitud').item.json.dayRequested }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f1591ac9-8dae-4aca-9a20-26cf74c645cc",
+      "name": "¿Fechas son correctas?",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"message\": \"Revise correctamente las fechas, ya que se solicitan {{ $json.dayRequested }} días, fecha inicio: {{ $json.startDate }}, y fecha de retorno: {{ $json.endDate }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        736,
+        224
+      ],
+      "id": "ee7ed3dc-6d9d-479c-a44c-f5d8a453005a",
+      "name": "Añadir error - Fechas no son correctas"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "days_off",
+          "mode": "list",
+          "cachedResultName": "days_off"
+        },
+        "limit": 1,
+        "where": {
+          "values": [
+            {
+              "column": "email",
+              "value": "={{ $json.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        912,
+        -16
+      ],
+      "id": "4efaff8a-121f-49a8-ac22-50ee76365b42",
+      "name": "Obtener días libres",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "kZNibE9QkwLDNYWg",
+          "name": "Postgres - NeonTeach santosvieri9@gmail.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6e86be8d-790c-4d2a-a2b7-b7bb0ea74faa",
+              "leftValue": "={{ $('Extraer variables de la solicitud').item.json.dayRequested }}",
+              "rightValue": "={{ $json.vacation_days }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        -16
+      ],
+      "id": "d96eccef-e429-4f20-b19e-791579523154",
+      "name": "¿Tienes suficiente vacaciones?"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"message\": \"No tiene suficiente tiempo libre, cuenta con: {{ $json.vacation_days }} días.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        224
+      ],
+      "id": "b899e6fe-6c6c-4a03-882c-45f78f34b05a",
+      "name": "Añadir error - No tiene suficiente vacaciones"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=## Solicitud nueva:\nEmpleado: {{ $('¿Fechas son correctas?').item.json.fullName }}\nCorreo: {{ $('¿Fechas son correctas?').item.json.email }}\n\nFecha de inicio: {{ $('¿Fechas son correctas?').item.json.startDate }}\nFecha de retorno: {{ $('¿Fechas son correctas?').item.json.endDate }}\n\n### Comentarios:\n{{ $('¿Fechas son correctas?').item.json.comments }}\n\n## Aprobar o rechazar:\nPara continuar, [click a aquí] {{ $execution.resumeFormUrl }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        -432
+      ],
+      "id": "6a5edfb8-d58c-43fe-9274-95cdb0e426ae",
+      "name": "Enviar mensaje a RRHH",
+      "webhookId": "111efa36-8a90-4e30-a693-9621e9986aec",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "O4cXnMgazkbhVBl1",
+          "name": "Discord - RRHH WebHook"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## RRHH",
+        "height": 352,
+        "width": 576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1216,
+        -512
+      ],
+      "typeVersion": 1,
+      "id": "d2c370c4-6065-4d4f-bf32-ced346bd164f",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Aprobar tiempo libre",
+        "formDescription": "=El empleado: {{ $('Extraer variables de la solicitud').item.json.fullName }}\n\nSolicita: {{ $('Extraer variables de la solicitud').item.json.dayRequested }} días\n\nEntre: {{ $('Extraer variables de la solicitud').item.json.startDate }} y {{ $('Extraer variables de la solicitud').item.json.endDate }}",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "¿Aprobar o rechazar?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Aprobar"
+                  },
+                  {
+                    "option": "Rechazar"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Motivo",
+              "fieldType": "textarea",
+              "placeholder": "Motivo por el cual no podemos aprobarlo"
+            }
+          ]
+        },
+        "limitWaitTime": true,
+        "resumeAmount": 2,
+        "resumeUnit": "days",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1504,
+        -432
+      ],
+      "id": "7cda3e92-de39-4212-8a4f-6b9f79fa1c5d",
+      "name": "Esperar respuesta a RRHH 48 horas",
+      "webhookId": "4c858106-09da-4aac-a256-817f29b0584f"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6e86be8d-790c-4d2a-a2b7-b7bb0ea74faa",
+              "leftValue": "={{ $json['¿Aprobar o rechazar?'] }}",
+              "rightValue": "=Aprobar",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1504,
+        -16
+      ],
+      "id": "c87a2ee6-dd6a-44e9-b556-01249b9bbb7d",
+      "name": "¿RRHH aprueba la solicitud?"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"message\": \"{{ $json.Motivo }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1504,
+        224
+      ],
+      "id": "bb2ab1ae-30e7-43a8-a593-d096406541ff",
+      "name": "Añadir error - RRHH rechazó la solicitud"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Extraer variables de la solicitud').item.json.email }}",
+        "subject": "Rechazo de solicitud",
+        "message": "=<h1>RRHH rechazó la solicitud de tiempo libre</h1>\n\n<p>\n{{ $json.message }}\n</p>\n\n<p>\nCoordinalmente: RR.HH\n</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1504,
+        544
+      ],
+      "id": "d15e2b67-80c6-4013-a4f4-51f84c0b772f",
+      "name": "Enviar mensaje rechazado por RRHH",
+      "webhookId": "d152cb84-aefb-4da6-be70-2c3a1bae46e0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DhCoc4dMlP4NDkfV",
+          "name": "Gmail - santosvieri9@gmail.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Enviar correos\nNotificaciones al solicitante",
+        "height": 352,
+        "width": 1392,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1008,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "6fc1f3c5-9bc9-4c4b-9752-97027b248073",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "9c7f6c2c493b9db6b993f031adddc52077380408203bc9e8dc2c7c1a3c0f5367@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Tiempo libre de empleados"
+        },
+        "start": "={{ $('Extraer variables de la solicitud').item.json.startDate }}",
+        "end": "={{ $('Extraer variables de la solicitud').item.json.endDate }}",
+        "additionalFields": {
+          "summary": "=Vacaciones de {{ $('Extraer variables de la solicitud').item.json.fullName }}\n\nTiempo de solicitado: {{ $('Extraer variables de la solicitud').item.json.dayRequested }} días."
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1888,
+        -32
+      ],
+      "id": "18111db6-2344-4324-ad8f-6fa402d0edec",
+      "name": "Crear evento de vacación para el empleado",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "6OlvqqmwAT3MBIHz",
+          "name": "Google Calendar - santosvieri9@gmail.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Procedimientos\nEsto se ejecuta cuando se aprueba la solicitud",
+        "height": 544,
+        "width": 592,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1808,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "79016658-1494-4f5f-8e4e-4192d775956e",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "days_off",
+          "mode": "list",
+          "cachedResultName": "days_off"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Obtener días libres').item.json.id }}",
+            "vacation_days": "={{ $('Obtener días libres').item.json.vacation_days - $('Extraer variables de la solicitud').item.json.dayRequested }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "vacation_days",
+              "displayName": "vacation_days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sick_days",
+              "displayName": "sick_days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2144,
+        -32
+      ],
+      "id": "1b0d67e4-8c1e-4486-8389-4dc7e6ddfa46",
+      "name": "Restar días de vacaciones",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "kZNibE9QkwLDNYWg",
+          "name": "Postgres - NeonTeach santosvieri9@gmail.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Extraer variables de la solicitud').item.json.email }}",
+        "subject": "Tiempo aprobado",
+        "message": "=<h1>RRHH aprobo la solicitud de tiempo libre</h1>\n\n<p>\nQue disfrutes tu tiempo libre:\n</p>\n\n<p>\nInicio: {{ $('Extraer variables de la solicitud').item.json.startDate }} hasta:{{ $('Extraer variables de la solicitud').item.json.endDate }}\n</p>\n\n<p>\nCoordinalmente: RR.HH\n</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        544
+      ],
+      "id": "c68e3587-ccd1-41aa-99ff-8a3d36ad0d0e",
+      "name": "Enviar mensaje - Aprobado",
+      "webhookId": "d152cb84-aefb-4da6-be70-2c3a1bae46e0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DhCoc4dMlP4NDkfV",
+          "name": "Gmail - santosvieri9@gmail.com"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Nueva solicitud de tiempo libre": {
+      "main": [
+        [
+          {
+            "node": "Extraer variables de la solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer variables de la solicitud": {
+      "main": [
+        [
+          {
+            "node": "¿Es mayor a hoy +7 días?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es mayor a hoy +7 días?": {
+      "main": [
+        [
+          {
+            "node": "¿Fechas son correctas?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Añadir error - Tiempo de solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Añadir error - Tiempo de solicitud": {
+      "main": [
+        [
+          {
+            "node": "Enviar email de rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Fechas son correctas?": {
+      "main": [
+        [
+          {
+            "node": "Obtener días libres",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Añadir error - Fechas no son correctas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Añadir error - Fechas no son correctas": {
+      "main": [
+        [
+          {
+            "node": "Enviar email de rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener días libres": {
+      "main": [
+        [
+          {
+            "node": "¿Tienes suficiente vacaciones?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tienes suficiente vacaciones?": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensaje a RRHH",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Añadir error - No tiene suficiente vacaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Añadir error - No tiene suficiente vacaciones": {
+      "main": [
+        [
+          {
+            "node": "Enviar email de rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar mensaje a RRHH": {
+      "main": [
+        [
+          {
+            "node": "Esperar respuesta a RRHH 48 horas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar respuesta a RRHH 48 horas": {
+      "main": [
+        [
+          {
+            "node": "¿RRHH aprueba la solicitud?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿RRHH aprueba la solicitud?": {
+      "main": [
+        [
+          {
+            "node": "Crear evento de vacación para el empleado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Añadir error - RRHH rechazó la solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Añadir error - RRHH rechazó la solicitud": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensaje rechazado por RRHH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear evento de vacación para el empleado": {
+      "main": [
+        [
+          {
+            "node": "Restar días de vacaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restar días de vacaciones": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensaje - Aprobado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5b1b7016-0403-42f8-b33f-4e7bcee96808",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ffe2aed28d007aea0842d4fe5411643de73332c207f91a2dd85ba53546d76476"
+  },
+  "id": "OXoK35Vz8tVAxAB4",
+  "tags": []
+}
